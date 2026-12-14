@@ -19,7 +19,7 @@ export function hatirlatmalar(k, simdiTarih = new Date()) {
   const alinan = bugunMu ? (d.ilacAlinan || []) : [];
   const checkin = bugunMu ? !!d.checkin : false;
   const out = [];
-  const ekle = (anahtar, title, body, link = '/') => { if (!gon[anahtar]) out.push({ anahtar, title, body, link }); };
+  const ekle = (anahtar, title, body, link = '/', actions) => { if (!gon[anahtar]) out.push({ anahtar, title, body, link, ...(actions ? { actions } : {}) }); };
 
   // Su: aralıklı, hedefe ulaşınca durur
   if (H.su && (d.suHedef || 0) > 0 && suMl < d.suHedef) {
@@ -27,7 +27,7 @@ export function hatirlatmalar(k, simdiTarih = new Date()) {
     if (an >= bas && an <= bit) {
       const dilim = Math.floor((an - bas) / ara);
       if (an - (bas + dilim * ara) < PENCERE)
-        ekle(`su-${tarih}-${dilim}`, 'Su vakti 💧', `Bugün ${suMl} / ${d.suHedef} ml içtin. Bir bardak içelim mi?`, '/#su');
+        { const b = +d.bardak > 0 && +d.bardak <= 2000 ? +d.bardak : 250; ekle(`su-${tarih}-${dilim}`, 'Su vakti 💧', `Bugün ${suMl} / ${d.suHedef} ml içtin. Bir bardak içelim mi?`, '/#su', [{ action: `su-${b}`, title: `+${b} ml içtim` }]); }
     }
   }
   // İlaç / vitamin
@@ -69,6 +69,22 @@ export function hatirlatmalar(k, simdiTarih = new Date()) {
         ekle(`tamam-${gun}`, 'Bugün her şey tamam 🎉', `Bütün kayıtlarını işaretledin. ${d.petAd || 'Minik dostun'} çok mutlu!`, '/#pet');
       }
     }
+  }
+  // Kişisel döngü uyarısı: sabah 09:00
+  if (H.dongu && d.ipucu && d.ipucu.tarih === tarih && d.ipucu.metin && pencerede(an, 540))
+    ekle(`ipucu-${tarih}`, 'Sana özel hatırlatma 🌸', d.ipucu.metin, '/#bugun');
+  // Haftalık özet: pazar 20:00
+  if (H.hafta !== false && d.hafta && new Date(Date.parse(tarih)).getUTCDay() === 0 && pencerede(an, 1200)) {
+    const w = d.hafta, eski = gunFark(w.bitis || tarih, tarih) > 1;
+    const p = [];
+    if (!eski) {
+      p.push(`Su hedefi: ${w.suGun}/7 gün`);
+      if (w.uykuOrt) p.push(`ortalama uyku ${Math.floor(w.uykuOrt / 60)} sa ${String(w.uykuOrt % 60).padStart(2, '0')} dk`);
+      if (w.ruhAd) p.push(`ruh hali çoğunlukla "${w.ruhAd.toLocaleLowerCase('tr-TR')}"`);
+      if (w.alYuzde != null) p.push(`alışkanlıklar %${w.alYuzde}`);
+      if (w.odakDk) p.push(`${w.odakDk} dk odak`);
+    }
+    ekle(`hafta-${tarih}`, 'Haftanın özeti ✨', eski ? 'Bu hafta pek kayıt yok. Yeni haftaya küçük bir adımla başlayalım mı?' : p.join(' · ') + '.', '/#analiz');
   }
   // Uyku
   if (H.uyku && d.uykuSaat && pencerede(an, dk(d.uykuSaat)))
