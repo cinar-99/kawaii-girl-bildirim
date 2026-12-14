@@ -20,7 +20,7 @@ for (const belge of snap.docs) {
     const r = await fcm.sendEachForMulticast({
       tokens,
       webpush: {
-        notification: { title: h.title, body: h.body, icon: '/icon-192.png', badge: '/icon-192.png', tag: h.anahtar.replace(/-\d+$/, '') },
+        notification: { title: h.title, body: h.body, icon: '/icon-192.png', badge: '/icon-192.png', tag: h.anahtar.replace(/-\d+$/, ''), ...(h.actions ? { actions: h.actions } : {}) },
         fcmOptions: { link: h.link }
       }
     });
