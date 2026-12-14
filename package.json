@@ -1,0 +1,7 @@
+{
+  "name": "kawai-girl-bildirim",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node gonder.mjs", "test": "node --test" },
+  "dependencies": { "firebase-admin": "^12.7.0" }
+}
