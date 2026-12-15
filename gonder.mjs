@@ -32,5 +32,32 @@ for (const belge of snap.docs) {
   if (sil.size) g.tokens = tokens.filter(t => !sil.has(t));
   if (liste.length || sil.size || Object.keys(gon).length !== Object.keys(k.gonderilen || {}).length) await belge.ref.update(g);
 }
+// Panelden test bildirimi isteği
+let testSonuc = null;
+try {
+  const kRef = db.doc('komut/test'), k = await kRef.get();
+  if (k.exists && !k.data().yapildi && k.data().uid) {
+    const u = await db.doc(`users/${k.data().uid}`).get();
+    const tk = (u.data()?.tokens || []).filter(Boolean);
+    if (tk.length) {
+      const r = await fcm.sendEachForMulticast({ tokens: tk, webpush: { notification: { title: 'Kawaii Girl test 🔔', body: 'Bildirimler çalışıyor! Bu mesajı yönetici panelinden istedin.', icon: '/icon-192.png', badge: '/icon-192.png', tag: 'test' }, fcmOptions: { link: '/' } } });
+      testSonuc = `${r.successCount}/${tk.length} cihaz`; toplam += r.successCount;
+    } else testSonuc = 'bildirimi açık cihaz yok';
+    await kRef.update({ yapildi: admin.firestore.FieldValue.serverTimestamp(), sonuc: testSonuc });
+    console.log('test bildirimi:', testSonuc);
+  }
+} catch (e) { console.error('test komutu hatası:', e.message); }
+
+// Panel için toplu, kişisel olmayan istatistik
+try {
+  const bugun = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date());
+  const sRef = db.doc('istatistik/genel'), eski = (await sRef.get()).data() || {};
+  const gonderim = Object.fromEntries(Object.entries(eski.gonderim || {}).filter(([g]) => (Date.parse(bugun) - Date.parse(g)) / 864e5 < 14));
+  gonderim[bugun] = (gonderim[bugun] || 0) + toplam;
+  const kullanici = (await db.collection('users').count().get()).data().count;
+  const cihaz = snap.docs.reduce((a, d) => a + (d.data().tokens || []).filter(Boolean).length, 0);
+  await sRef.set({ sonCalisma: admin.firestore.FieldValue.serverTimestamp(), kullanici, bildirimKullanici: snap.size, cihaz, gonderim });
+} catch (e) { console.error('istatistik yazılamadı:', e.message); }
+
 console.log(`Bitti. ${snap.size} kullanıcı, ${toplam} bildirim.`);
 process.exit(0);
